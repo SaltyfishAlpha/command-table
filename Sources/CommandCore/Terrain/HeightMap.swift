@@ -49,7 +49,7 @@ public struct HeightMap: Sendable, Equatable {
         return (worldX, worldZ)
     }
 
-    public func gridCoordinate(x: Double, z: Double) -> (x: Double, z: Double) {
+    public func gridCoordinate(x: Double, z: Double) -> (i: Double, j: Double) {
         precondition(x.isFinite && z.isFinite, "Coordinates must be finite numbers")
 
         let i = (x / cellSize) + Double(width - 1) / 2.0

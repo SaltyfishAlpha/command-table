@@ -193,4 +193,59 @@ struct HeightMapTests {
             }
         }
     }
+
+    @Test func highestAndLowestKnownPositions() {
+        var map = HeightMap(width: 6, depth: 4, cellSize: 1.0, initialValue: 5.0)
+        map[4, 1] = 9.0
+        map[1, 3] = -2.0
+
+        #expect(map.highestPoint() == (i: 4, j: 1))
+        #expect(map.lowestPoint() == (i: 1, j: 3))
+    }
+
+    @Test(arguments: [(0, 0), (6, 0), (0, 3), (6, 3), (3, 0), (6, 2)])
+    func extremesOnBoundary(i: Int, j: Int) {
+        var high = HeightMap(width: 7, depth: 4, cellSize: 1.0, initialValue: 0.0)
+        high[i, j] = 1.0
+        #expect(high.highestPoint() == (i: i, j: j))
+
+        var low = HeightMap(width: 7, depth: 4, cellSize: 1.0, initialValue: 0.0)
+        low[i, j] = -1.0
+        #expect(low.lowestPoint() == (i: i, j: j))
+    }
+
+    @Test func extremesTieBreakingIsFirstInRowMajorOrder() {
+        var map = HeightMap(width: 5, depth: 5, cellSize: 1.0, initialValue: 0.0)
+        map[1, 2] = 7.0
+        map[3, 1] = 7.0
+        map[2, 4] = -7.0
+        map[4, 0] = -7.0
+        #expect(map.highestPoint() == (i: 3, j: 1))
+        #expect(map.lowestPoint() == (i: 4, j: 0))
+
+        let flat = HeightMap(width: 3, depth: 3, cellSize: 1.0, initialValue: 2.0)
+        #expect(flat.highestPoint() == (i: 0, j: 0))
+        #expect(flat.lowestPoint() == (i: 0, j: 0))
+    }
+
+    @Test func extremesMatchSequenceMinMax() {
+        var rng = SplitMix64(seed: 99)
+        let map = HeightMap(width: 13, depth: 9, cellSize: 1.0) { _, _ in rng.nextUnitDouble() * 50 - 25 }
+
+        let hi = map.highestPoint()
+        let lo = map.lowestPoint()
+        #expect(map[hi.i, hi.j] == map.max())
+        #expect(map[lo.i, lo.j] == map.min())
+    }
+
+    @Test func extremesOfGeneratedTerrain() {
+        let generator = TerrainGenerator(seed: 42, octaves: 4, baseFrequency: 0.08,
+                                         persistence: 0.5, lacunarity: 2.0, maxHeight: 100.0)
+        let map = generator.generate(width: 24, depth: 24, cellSize: 1.0)
+
+        let hi = map.highestPoint()
+        let lo = map.lowestPoint()
+        #expect(map[hi.i, hi.j] == 100.0)
+        #expect(map[lo.i, lo.j] == 0.0)
+    }
 }
