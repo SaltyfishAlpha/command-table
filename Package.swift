@@ -10,7 +10,7 @@ let package = Package(
         .library(
             name: "CommandCore",
             targets: ["CommandCore"]
-        ),
+        )
     ],
     targets: [
         // Targets are the basic building blocks of a package, defining a module or a test suite.
@@ -22,5 +22,10 @@ let package = Package(
             name: "CommandCoreTests",
             dependencies: ["CommandCore"]
         ),
+
+        .executableTarget(
+            name: "commandcli",
+            dependencies: ["CommandCore"]
+        )
     ]
 )

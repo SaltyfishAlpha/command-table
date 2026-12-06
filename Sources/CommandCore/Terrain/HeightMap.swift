@@ -40,7 +40,7 @@ public struct HeightMap: Sendable, Equatable {
         return grid.depth
     }
 
-    public func worldCoordinate(i: Int, j: Int) -> (Double, Double) {
+    public func worldCoordinate(i: Int, j: Int) -> (x: Double, z: Double) {
         precondition(i >= 0 && i < width, "i index out of bounds")
         precondition(j >= 0 && j < depth, "j index out of bounds")
 
@@ -67,8 +67,8 @@ public struct HeightMap: Sendable, Equatable {
     }
 
     private func triangleInterpolation(i: Double, j: Double) -> Double {
-        let ii = min(Int(i.rounded(.down)), width - 2)
-        let jj = min(Int(j.rounded(.down)), depth - 2)
+        let ii = Swift.min(Int(i.rounded(.down)), width - 2)
+        let jj = Swift.min(Int(j.rounded(.down)), depth - 2)
         let p = SIMD2<Double>(i - Double(ii), j - Double(jj))
 
         func interpolate(_ tri: [SIMD2<Int>], _ w: SIMD3<Double>) -> Double {
@@ -95,8 +95,8 @@ public struct HeightMap: Sendable, Equatable {
     public func height(at x: Double, z: Double) -> Double {
         var (i, j) = gridCoordinate(x: x, z: z)
 
-        i = max(0, min(Double(width - 1), i))
-        j = max(0, min(Double(depth - 1), j))
+        i = Swift.max(0, Swift.min(Double(width - 1), i))
+        j = Swift.max(0, Swift.min(Double(depth - 1), j))
 
         let height = triangleInterpolation(i: i, j: j)
 
@@ -104,8 +104,8 @@ public struct HeightMap: Sendable, Equatable {
     }
 
     public func vertexNormal(i: Int, j: Int) -> SIMD3<Double> {
-        let iL = max(i - 1, 0), iR = min(i + 1, width - 1)
-        let jD = max(j - 1, 0), jU = min(j + 1, depth - 1)
+        let iL = Swift.max(i - 1, 0), iR = Swift.min(i + 1, width - 1)
+        let jD = Swift.max(j - 1, 0), jU = Swift.min(j + 1, depth - 1)
         let hL = grid[iL, j]
         let hR = grid[iR, j]
         let hD = grid[i, jD]
@@ -116,5 +116,31 @@ public struct HeightMap: Sendable, Equatable {
 
         let normal = SIMD3<Double>(normalX, 1, normalZ)
         return normal.normalized
+    }
+
+    public func highestPoint() -> (i: Int, j: Int) {
+        var highest = (i: 0, j: 0)
+        for j in 0..<depth {
+            for i in 0..<width {
+                if grid[i, j] > grid[highest.i, highest.j] { highest = (i, j) }
+            }
+        }
+        return highest
+    }
+
+    public func lowestPoint() -> (i: Int, j: Int) {
+        var lowest = (i: 0, j: 0)
+        for j in 0..<depth {
+            for i in 0..<width {
+                if grid[i, j] < grid[lowest.i, lowest.j] { lowest = (i, j) }
+            }
+        }
+        return lowest
+    }
+}
+
+extension HeightMap: Sequence {
+    public func makeIterator() -> IndexingIterator<[Double]> {
+        return grid.makeIterator()
     }
 }

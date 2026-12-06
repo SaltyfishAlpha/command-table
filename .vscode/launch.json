@@ -1,0 +1,24 @@
+{
+    "configurations": [
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:command-table}",
+            "name": "Debug commandcli",
+            "target": "commandcli",
+            "configuration": "debug",
+            "preLaunchTask": "swift: Build Debug commandcli"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:command-table}",
+            "name": "Release commandcli",
+            "target": "commandcli",
+            "configuration": "release",
+            "preLaunchTask": "swift: Build Release commandcli"
+        }
+    ]
+}
