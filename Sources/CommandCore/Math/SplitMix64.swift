@@ -20,4 +20,10 @@ public struct SplitMix64 : RandomNumberGenerator, Sendable, Equatable {
     public mutating func nextUnitDouble() -> Double {
         return Double(next() >> 11) * 0x1p-53
     }
+
+    /// generate in [a, b)
+    mutating func nextInt(from a: Int, to b: Int) -> Int {
+        precondition(b > a, "b must bigger than a")
+        return Int(next() % UInt64(b - a)) + a
+    }
 }

@@ -199,19 +199,19 @@ struct HeightMapTests {
         map[4, 1] = 9.0
         map[1, 3] = -2.0
 
-        #expect(map.highestPoint() == (i: 4, j: 1))
-        #expect(map.lowestPoint() == (i: 1, j: 3))
+        #expect(map.highestPoint() == GridPoint(i: 4, j: 1))
+        #expect(map.lowestPoint() == GridPoint(i: 1, j: 3))
     }
 
     @Test(arguments: [(0, 0), (6, 0), (0, 3), (6, 3), (3, 0), (6, 2)])
     func extremesOnBoundary(i: Int, j: Int) {
         var high = HeightMap(width: 7, depth: 4, cellSize: 1.0, initialValue: 0.0)
         high[i, j] = 1.0
-        #expect(high.highestPoint() == (i: i, j: j))
+        #expect(high.highestPoint() == GridPoint(i: i, j: j))
 
         var low = HeightMap(width: 7, depth: 4, cellSize: 1.0, initialValue: 0.0)
         low[i, j] = -1.0
-        #expect(low.lowestPoint() == (i: i, j: j))
+        #expect(low.lowestPoint() == GridPoint(i: i, j: j))
     }
 
     @Test func extremesTieBreakingIsFirstInRowMajorOrder() {
@@ -220,12 +220,12 @@ struct HeightMapTests {
         map[3, 1] = 7.0
         map[2, 4] = -7.0
         map[4, 0] = -7.0
-        #expect(map.highestPoint() == (i: 3, j: 1))
-        #expect(map.lowestPoint() == (i: 4, j: 0))
+        #expect(map.highestPoint() == GridPoint(i: 3, j: 1))
+        #expect(map.lowestPoint() == GridPoint(i: 4, j: 0))
 
         let flat = HeightMap(width: 3, depth: 3, cellSize: 1.0, initialValue: 2.0)
-        #expect(flat.highestPoint() == (i: 0, j: 0))
-        #expect(flat.lowestPoint() == (i: 0, j: 0))
+        #expect(flat.highestPoint() == GridPoint(i: 0, j: 0))
+        #expect(flat.lowestPoint() == GridPoint(i: 0, j: 0))
     }
 
     @Test func extremesMatchSequenceMinMax() {
@@ -249,7 +249,6 @@ struct HeightMapTests {
         #expect(map[lo.i, lo.j] == 0.0)
     }
 
-    /// surfacePoint：x、z 等于 worldCoordinate，y = map[i, j] + h。
     @Test(arguments: [0.0, 2.0, -0.5])
     func surfacePoint(height h: Double) {
         var rng = SplitMix64(seed: 23)

@@ -125,21 +125,21 @@ public struct HeightMap: Sendable, Equatable {
         return normal.normalized
     }
 
-    public func highestPoint() -> (i: Int, j: Int) {
-        var highest = (i: 0, j: 0)
+    public func highestPoint() -> GridPoint {
+        var highest = GridPoint(i: 0, j: 0)
         for j in 0..<depth {
             for i in 0..<width {
-                if grid[i, j] > grid[highest.i, highest.j] { highest = (i, j) }
+                if grid[i, j] > grid[highest.i, highest.j] { highest = GridPoint(i: i, j: j) }
             }
         }
         return highest
     }
 
-    public func lowestPoint() -> (i: Int, j: Int) {
-        var lowest = (i: 0, j: 0)
+    public func lowestPoint() -> GridPoint {
+        var lowest = GridPoint(i: 0, j: 0)
         for j in 0..<depth {
             for i in 0..<width {
-                if grid[i, j] < grid[lowest.i, lowest.j] { lowest = (i, j) }
+                if grid[i, j] < grid[lowest.i, lowest.j] { lowest = GridPoint(i: i, j: j) }
             }
         }
         return lowest
