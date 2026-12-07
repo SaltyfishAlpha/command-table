@@ -4,6 +4,9 @@ public struct BallisticModel: Sendable, Equatable {
     public let wind: SIMD3<Double>
 
     public init(gravity: Double = 9.81, drag: Double = 0, wind: SIMD3<Double> = .zero) {
+        precondition(drag >= 0 && gravity > 0 && gravity.isFinite && drag.isFinite && all(wind - wind .== 0), 
+                    "drag must be at least 0, gravity must be positive, and all values must be finite")
+
         self.gravity = gravity
         self.drag = drag
         self.wind = wind

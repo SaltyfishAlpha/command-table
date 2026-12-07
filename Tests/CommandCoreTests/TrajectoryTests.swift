@@ -171,14 +171,15 @@ struct TrajectoryTests {
         #expect(traj.states.first == ProjectileState(position: p0, velocity: v0))
     }
 
-    /// 精确计数：没落地时，点数 = 步数 + 1（第 0 个点是初始状态）。
-    /// 0.9 / 0.3 在浮点下不一定恰好是 3，步数算错一步（2 或 4）这里会被抓到；只断言 count > 100 测不出来。
-    @Test(arguments: [(1.0, 0.01, 101), (0.9, 0.3, 4)])
+    /// maxTime / dt：
+    ///   1 / 0.01 = 100.0、0.9 / 0.3 = 3.0 
+    ///   0.7 / 0.1 = 6.999999999999999 
+    ///   2.1 / 0.7 = 3.0000000000000004
+    @Test(arguments: [(1.0, 0.01, 101), (0.9, 0.3, 4), (0.7, 0.1, 8), (2.1, 0.7, 4)])
     func exactStateCount(maxTime: Double, dt: Double, expectedCount: Int) {
         let traj = Trajectory.simulate(from: SIMD3(0, 100, 0), velocity: SIMD3(1, 0, 0), model: BallisticModel(),
                                        dt: dt, maxTime: maxTime, floorY: -1e9)
         #expect(traj.states.count == expectedCount, "maxTime \(maxTime), dt \(dt): \(traj.states.count) states")
-        // 最后一个点的时间正好是 maxTime
         #expect(abs(Double(traj.states.count - 1) * dt - maxTime) < 1e-12)
     }
 }
