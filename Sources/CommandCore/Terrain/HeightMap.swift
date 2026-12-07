@@ -49,6 +49,13 @@ public struct HeightMap: Sendable, Equatable {
         return (worldX, worldZ)
     }
 
+    /// 格点 p 上方离地 height 米的世界坐标：x、z 来自 `worldCoordinate`，y = map[i, j] + height。
+    /// 观察者的眼睛、炮口、瞄准点都用它换算。
+    public func surfacePoint(at p: GridPoint, height: Double) -> SIMD3<Double> {
+        let (x, z) = worldCoordinate(i: p.i, j: p.j)
+        return SIMD3(x, self[p.i, p.j] + height, z)
+    }
+
     public func gridCoordinate(x: Double, z: Double) -> (i: Double, j: Double) {
         precondition(x.isFinite && z.isFinite, "Coordinates must be finite numbers")
 

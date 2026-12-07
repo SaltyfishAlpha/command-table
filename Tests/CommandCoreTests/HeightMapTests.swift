@@ -248,4 +248,19 @@ struct HeightMapTests {
         #expect(map[hi.i, hi.j] == 100.0)
         #expect(map[lo.i, lo.j] == 0.0)
     }
+
+    /// surfacePoint：x、z 等于 worldCoordinate，y = map[i, j] + h。
+    @Test(arguments: [0.0, 2.0, -0.5])
+    func surfacePoint(height h: Double) {
+        var rng = SplitMix64(seed: 23)
+        let map = HeightMap(width: 7, depth: 5, cellSize: 10) { _, _ in rng.nextUnitDouble() * 120 }
+        for j in 0..<map.depth {
+            for i in 0..<map.width {
+                let p = map.surfacePoint(at: GridPoint(i: i, j: j), height: h)
+                let (x, z) = map.worldCoordinate(i: i, j: j)
+                #expect(p.x == x && p.z == z, "(\(i), \(j)): \(p) vs world (\(x), \(z))")
+                #expect(p.y == map[i, j] + h, "(\(i), \(j)): y \(p.y), ground \(map[i, j])")
+            }
+        }
+    }
 }
