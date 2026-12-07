@@ -1,38 +1,36 @@
 import CommandCore
 import Foundation
 
-enum Defaults {
-    static let cellSize = 10.0
-    static let maxHeight = 120.0
-    
-    static let dt = 0.01
-
-    static let eyeHeight = 2.0
-    static let targetHeight = 1.0
-    static let muzzleHeight = 2.0
-
-    static let hitRadius = 5.0
-}
-
 struct Options {
     var seed: UInt64 = 42
-    var size: Int = 32
+    var size = GameConfig.standard.size
     var observer: GridPoint?
     var gun: GridPoint?
     var target: GridPoint?
-    var speed: Double = 100
-    var drag: Double = 0
+    var speed = GameConfig.standard.speed
+    var drag = GameConfig.standard.drag
+    var autoplay = false
+
+    var config: GameConfig {
+        var c = GameConfig()
+        c.size = size
+        c.speed = speed
+        c.drag = drag
+        return c
+    }
 }
 
 let usage = """
-    usage: commandcli [--seed N] [--size N] [--observer i,j] [--gun i,j --target i,j [--speed V] [--drag K]]
+    usage: commandcli [--seed N] [--size N] [--observer i,j] [--gun i,j --target i,j] [--speed V] [--drag K]
+           commandcli --autoplay [--seed N] [--size N] [--speed V] [--drag K]
       --seed N          terrain seed, default 42
-      --size N          map is N×N cells (N ≥ 2), default 32
+      --size N          map is N×N cells (N ≥ 2, ≥ 8 with --autoplay), default \(GameConfig.standard.size)
       --observer i,j    overlay the viewshed from cell (i, j)
       --gun i,j         gun position; must be given together with --target
       --target i,j      target position; must be given together with --gun
-      --speed V         muzzle speed in m/s (> 0), default 100
-      --drag K          linear drag coefficient in 1/s (≥ 0), default 0
+      --speed V         muzzle speed in m/s (> 0), default \(format(GameConfig.standard.speed, 0))
+      --drag K          linear drag coefficient in 1/s (≥ 0), default \(format(GameConfig.standard.drag, 0))
+      --autoplay        generate a scenario from the seed and let the greedy autoplayer finish it
       --help            show this help
     """
 
@@ -95,6 +93,9 @@ func parseOptions(_ arguments: ArraySlice<String>) -> Options {
             options.speed = number()
         case "--drag":
             options.drag = number()
+        case "--autoplay":
+            guard parts.count == 1 else { fail("--autoplay takes no value") }
+            options.autoplay = true
         case "--help", "-h":
             print(usage)
             exit(0)
@@ -106,6 +107,12 @@ func parseOptions(_ arguments: ArraySlice<String>) -> Options {
 }
 
 func validate(_ options: Options) -> Options {
+    if options.autoplay {
+        if options.observer != nil || options.gun != nil || options.target != nil {
+            fail("--autoplay places its own gun, observer and targets; drop --observer/--gun/--target")
+        }
+        if options.size < 8 { fail("--size must be at least 8 with --autoplay, got \(options.size)") }
+    }
     if (options.gun == nil) != (options.target == nil) {
         fail("--gun and --target must be given together")
     }

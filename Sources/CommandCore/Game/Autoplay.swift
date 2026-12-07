@@ -27,14 +27,18 @@ public enum Autoplay {
         return nil
     }
 
-    public static func play(_ scenario: Scenario, maxTurns: Int = 20) -> [(action: Action, events: [Event])] {
+    public typealias Step = (action: Action, events: [Event], state: GameState)
+
+    public static let defaultMaxTurns = 20
+
+    public static func play(_ scenario: Scenario, maxTurns: Int = defaultMaxTurns) -> [Step] {
         var state = GameState.initial(for: scenario)
-        var steps: [(action: Action, events: [Event])] = []
+        var steps: [Step] = []
         while steps.count < maxTurns, state.outcome == .playing,
               let action = nextAction(for: state, in: scenario) {
             let result = Rules.apply(action, to: state, in: scenario)
             state = result.state
-            steps.append((action, result.events))
+            steps.append((action, result.events, state))
         }
         return steps
     }

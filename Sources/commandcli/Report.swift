@@ -6,9 +6,9 @@ struct Assessment {
     let clear: Bool
 }
 
-func assess(_ solution: FiringSolution, map: HeightMap, target aim: SIMD3<Double>) -> Assessment {
+func assess(_ solution: FiringSolution, map: HeightMap, target aim: SIMD3<Double>, hitRadius: Double) -> Assessment {
     let impact = map.firstImpact(of: solution.trajectory)
-    let clear = impact.map { horizontalDistance($0.point, aim) <= Defaults.hitRadius } ?? false
+    let clear = impact.map { horizontalDistance($0.point, aim) <= hitRadius } ?? false
     return Assessment(impact: impact, clear: clear)
 }
 
@@ -32,9 +32,10 @@ func format(_ p: SIMD3<Double>) -> String {
     "(\(format(p.x)), \(format(p.y)), \(format(p.z)))"
 }
 
-func describe(_ solution: FiringSolution, label: String, map: HeightMap, target aim: SIMD3<Double>) -> [String] {
-    let result = assess(solution, map: map, target: aim)
-    let degrees = atan(solution.slope) * 180 / Double.pi   // 只用于显示
+func describe(_ solution: FiringSolution, label: String, map: HeightMap, target aim: SIMD3<Double>,
+              hitRadius: Double) -> [String] {
+    let result = assess(solution, map: map, target: aim, hitRadius: hitRadius)
+    let degrees = atan(solution.slope) * 180 / Double.pi
     let apex = solution.trajectory.states.map(\.position.y).max() ?? solution.trajectory.states[0].position.y
 
     var lines = ["\(label) arc: elevation \(format(degrees, 2))°  (slope \(format(solution.slope, 4)))"]
@@ -52,10 +53,10 @@ func describe(_ solution: FiringSolution, label: String, map: HeightMap, target 
     return lines
 }
 
-func arcToDraw(low: FiringSolution?, high: FiringSolution?, map: HeightMap, target aim: SIMD3<Double>)
-    -> (solution: FiringSolution, assessment: Assessment)?
+func arcToDraw(low: FiringSolution?, high: FiringSolution?, map: HeightMap, target aim: SIMD3<Double>,
+               hitRadius: Double) -> (solution: FiringSolution, assessment: Assessment)?
 {
-    let candidates = [low, high].compactMap { $0 }.map { ($0, assess($0, map: map, target: aim)) }
+    let candidates = [low, high].compactMap { $0 }.map { ($0, assess($0, map: map, target: aim, hitRadius: hitRadius)) }
     return candidates.first { $0.1.clear } ?? candidates.first
 }
 

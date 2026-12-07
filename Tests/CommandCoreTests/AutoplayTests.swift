@@ -3,23 +3,24 @@ import Testing
 
 @Suite("Autoplay")
 struct AutoplayTests {
-    static func replay(_ steps: [(action: Action, events: [Event])], in s: Scenario,
+    static func replay(_ steps: [Autoplay.Step], in s: Scenario,
                        sourceLocation: SourceLocation = #_sourceLocation) -> GameState {
         var state = GameState.initial(for: s)
         for (k, step) in steps.enumerated() {
             let r = Rules.apply(step.action, to: state, in: s)
             #expect(r.events == step.events, "step \(k) events differ on replay", sourceLocation: sourceLocation)
+            #expect(r.state == step.state, "step \(k) state differs on replay", sourceLocation: sourceLocation)
             state = r.state
-            RulesTests.checkInvariants(state, s, turns: k + 1, sourceLocation: sourceLocation)
+            RulesTests.checkInvariants(step.state, s, turns: k + 1, sourceLocation: sourceLocation)
         }
-        return state
+        return steps.last?.state ?? state
     }
 
     static func isRejected(_ events: [Event]) -> Bool {
         if case .rejected? = events.first { true } else { false }
     }
 
-    static let seed42: (scenario: Scenario, steps: [(action: Action, events: [Event])])? = {
+    static let seed42: (scenario: Scenario, steps: [Autoplay.Step])? = {
         guard let s = Scenario.generate(seed: 42) else { return nil }
         return (s, Autoplay.play(s))
     }()
@@ -49,6 +50,23 @@ struct AutoplayTests {
         let again = Autoplay.play(s)
         #expect(again.map(\.action) == steps.map(\.action))
         #expect(again.map(\.events) == steps.map(\.events))
+        #expect(again.map(\.state) == steps.map(\.state))
+    }
+
+    @Test func stepStatesAdvanceOneTurnEach() throws {
+        let (s, steps) = try #require(Self.seed42)
+        #expect(steps.map(\.state.turn) == Array(1...steps.count))
+        #expect(steps.last?.state.outcome == .won)
+        #expect(steps.dropLast().allSatisfy { $0.state.outcome == .playing })
+        var previous = GameState.initial(for: s)
+        for step in steps {
+            switch step.action {
+            case .fire: #expect(step.state.ammo == previous.ammo - 1)
+            case .moveObserver(let p):
+                #expect(step.state.observer == p && step.state.observerMovesLeft == previous.observerMovesLeft - 1)
+            }
+            previous = step.state
+        }
     }
 
     @Test func winsMostGeneratedScenarios() {
@@ -113,7 +131,9 @@ struct AutoplayTests {
 
     @Test func playStopsAtMaxTurns() {
         let s = RulesTests.scenario(targets: [RulesTests.far, GridPoint(i: 17, j: 0)])
-        #expect(Autoplay.play(s, maxTurns: 1).count == 1)
+        let one = Autoplay.play(s, maxTurns: 1)
+        #expect(one.count == 1)
+        #expect(one.first?.state.outcome == .playing, "stopped by maxTurns, not by the game ending")
         #expect(Autoplay.play(s, maxTurns: 0).isEmpty)
     }
 }
