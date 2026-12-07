@@ -9,13 +9,10 @@ public struct GameState: Sendable, Equatable {
 
     public static func initial(for scenario: Scenario) -> GameState {
         let config = scenario.config
-        let start = scenario.observerStart
-        let revealed = Set(scenario.targets.indices.filter { id in
-            Viewshed.hasLineOfSight(on: scenario.map, from: start, eyeHeight: config.eyeHeight,
-                                    to: scenario.targets[id], targetHeight: config.targetHeight)
-        })
-        return GameState(observer: start, observerMovesLeft: config.observerMoves, ammo: config.ammo,
-                         revealed: revealed, destroyed: [], turn: 0, outcome: .playing)
+        return GameState(observer: scenario.observerStart,
+                         observerMovesLeft: config.observerMoves, ammo: config.ammo,
+                         revealed: Set(Rules.visibleTargets(from: scenario.observerStart, in: scenario)),
+                         destroyed: [], turn: 0, outcome: .playing)
     }
 
     public func digest() -> UInt64 {
