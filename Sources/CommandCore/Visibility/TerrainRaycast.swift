@@ -77,7 +77,7 @@ extension HeightMap {
     public func firstHit(from a: SIMD3<Double>, to b: SIMD3<Double>) -> Double? {
         let dir = b - a
         let len = dir.length
-        guard len != 0 else { return 0 }
+        guard len != 0 else { return nil }
         return firstHit(Ray(origin: a, direction: dir), maxDistance: len)
     }
 }
