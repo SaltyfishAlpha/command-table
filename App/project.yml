@@ -10,7 +10,9 @@ targets:
   CommandTable:
     type: application
     platform: visionOS
-    sources: [CommandTableApp]
+    sources:
+      - path: CommandTableApp
+        type: syncedFolder
     dependencies:
       - package: CommandCore
         product: CommandCore

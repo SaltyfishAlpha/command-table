@@ -11,3 +11,5 @@ tools/
 App/*.xcodeproj/
 App/CommandTableApp/Info.plist
 App/buildServer.json
+App/build/
+build/
