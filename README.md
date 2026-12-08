@@ -1,14 +1,24 @@
 # Command Table
 
-A visionOS artillery game on a tabletop sandbox: move a forward observer to see through the fog, pick a revealed target, and fire a low or high arc over real terrain.
+A visionOS tabletop sandbox for line-of-sight analysis and fire planning. The terrain sits on a table in your room; you decide where an observer stands, see at once what that position reveals and what stays hidden, and for each target choose between a low and a high arc over the terrain with scarce rounds.
 
-![Autoplay on seed 42: the observer moves, three shells land, Victory](assets/demo.gif)
+It is a small decision tool rather than a game to win: every choice trades limited observer moves and limited rounds for information, and the table shows the consequence of each choice straight away — fog lifts where the observer can see, an arc that clips a ridge is reported blocked, and the scenario ends when the plan has worked or the rounds are gone.
+
+| Question on the table | What answers it |
+|---|---|
+| Where should the observer stand? | The viewshed, baked into the terrain texture: full colour where the observer can see, grey fog elsewhere. |
+| Can this target be engaged, and how? | The firing solution: up to two arcs, low and high, solved for the target. With no solution the order is refused and nothing is spent; an arc that meets terrain first is fired and reported blocked. |
+| What did that cost, and what is left? | Turn, rounds and observer moves on the panel, updated only once the shell has landed. |
+
+Every scenario is generated from a seed and fully reproducible, so a plan can be replayed and compared step by step.
+
+![Autoplay on seed 42: the observer repositions, three rounds land, all targets hit](assets/demo.gif)
 
 Full recording (35 s, `-autoplay` on seed 42): [assets/demo.mp4](assets/demo.mp4)
 
-| Opening: fog except where the observer (cyan) can see | Shell in flight: trail dots, panel locked | Last shell landed: Victory |
+| Start: fog everywhere the observer (cyan) cannot see | Round in flight: arc trail, inputs locked | Plan complete: all targets hit ("Victory") |
 |---|---|---|
-| ![Start](assets/screenshot-start.png) | ![Shell in flight](assets/screenshot-shell-in-flight.png) | ![Victory](assets/screenshot-victory.png) |
+| ![Start](assets/screenshot-start.png) | ![Round in flight](assets/screenshot-shell-in-flight.png) | ![Plan complete](assets/screenshot-victory.png) |
 
 ## Architecture
 
