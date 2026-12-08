@@ -11,7 +11,8 @@ struct CommandTableApp: App {
                 .environment(model)
         }
 
-        WindowGroup(id: "table") {
+        // Window, not WindowGroup: there is only one table, and openWindow on an open one just brings it forward.
+        Window("Table", id: "table") {
             TableView()
                 .environment(model)
         }

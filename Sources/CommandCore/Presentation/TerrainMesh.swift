@@ -2,6 +2,8 @@ public struct TerrainMesh: Sendable, Equatable {
     public let width: Int, depth: Int
     public let positions: [SIMD3<Float>]
     public let normals: [SIMD3<Float>]
+    /// Centre of pixel (i, j) of `terrainColors`, whose row 0 is the image's top row.
+    /// RealityKit puts v = 0 at the image's bottom edge, so v counts from the bottom: v = 1 − (j + 0.5) / depth.
     public let uvs: [SIMD2<Float>]
     public let indices: [UInt32]
 
@@ -13,7 +15,7 @@ public struct TerrainMesh: Sendable, Equatable {
             for i in 0..<w {
                 positions.append(SIMD3<Float>(map.surfacePoint(at: GridPoint(i: i, j: j), height: 0)))
                 normals.append(SIMD3<Float>(map.vertexNormal(i: i, j: j)))
-                uvs.append(SIMD2<Float>((Float(i) + 0.5) / Float(w), (Float(j) + 0.5) / Float(d)))
+                uvs.append(SIMD2<Float>((Float(i) + 0.5) / Float(w), (Float(d - j) - 0.5) / Float(d)))
             }
         }
 

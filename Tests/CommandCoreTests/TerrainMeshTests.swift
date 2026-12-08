@@ -31,12 +31,15 @@ struct TerrainMeshTests {
         #expect(mesh.normals.allSatisfy { $0 == SIMD3<Float>(0, 1, 0) })
     }
 
+    /// Pixel row j is image row j counted from the top; RealityKit's v = 0 is the image's bottom edge
+    /// (generatePlane puts uv (0, 0) at its +z corner), so v runs bottom-up: v = 1 − (j + 0.5) / d.
     @Test func uvsSitOnPixelCentres() {
         let w = 4, d = 3
         let mesh = TerrainMesh(map: HeightMap(width: w, depth: d, cellSize: 1, initialValue: 0))
-        #expect(mesh.uvs.first == SIMD2<Float>(0.5 / Float(w), 0.5 / Float(d)))
-        #expect(mesh.uvs.last == SIMD2<Float>(1 - 0.5 / Float(w), 1 - 0.5 / Float(d)))
+        #expect(mesh.uvs.first == SIMD2<Float>(0.5 / Float(w), 1 - 0.5 / Float(d)))
+        #expect(mesh.uvs.last == SIMD2<Float>(1 - 0.5 / Float(w), 0.5 / Float(d)))
         #expect(mesh.uvs[1 * w + 2] == SIMD2<Float>(2.5 / Float(w), 1.5 / Float(d)))
+        #expect(mesh.uvs[0 * w + 2] == SIMD2<Float>(2.5 / Float(w), 2.5 / Float(d)))
     }
 
     @Test func indexCountAndRange() {
