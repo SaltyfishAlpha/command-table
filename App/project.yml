@@ -1,0 +1,23 @@
+name: CommandTable
+options:
+  bundleIdPrefix: com.alia
+  deploymentTarget:
+    visionOS: "27.0"
+packages:
+  CommandCore:
+    path: .. 
+targets:
+  CommandTable:
+    type: application
+    platform: visionOS
+    sources: [CommandTableApp]
+    dependencies:
+      - package: CommandCore
+        product: CommandCore
+    info:
+      path: CommandTableApp/Info.plist
+      properties:
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: true
+    settings:
+      SWIFT_VERSION: "6.0"
