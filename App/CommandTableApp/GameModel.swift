@@ -37,7 +37,7 @@ final class GameModel {
     private(set) var shot: ShotPlayback?     // the shot being played; nil when idle
     private(set) var lastEvents: [Event] = []
     var selectedTarget: Int? = nil
-    
+
     /// Whether the table's immersive space is open: UI state, not game state.
     var tableOpen = false
     private var shotCounter = 0
@@ -47,6 +47,7 @@ final class GameModel {
     init(seed: UInt64 = 42) {
         var config = GameConfig.standard
         config.observerMoves = 6
+        config.speed = 60
         guard let scenario = Scenario.generate(seed: seed, config: config) else {
             fatalError("seed \(seed) cannot generate a scenario")
         }
@@ -87,5 +88,42 @@ final class GameModel {
         shot = nil
         lastEvents = []
         selectedTarget = nil
+    }
+}
+
+extension GameModel {
+    /// Plays the whole Autoplay.play game on the App's own scenario (6 observer moves), one step at a
+    /// time, waiting for each shell to land. Started by the `-autoplay` launch argument.
+    ///
+    /// Waits by polling isBusy rather than a callback, so GameModel stays free of the animation layer.
+    /// The digest differs from the CLI's golden value: the CLI uses the standard 3 moves.
+    func runAutoplay(stepPause: Duration = .seconds(1.5)) async {
+        restart()
+        let steps = Autoplay.play(scenario)              // the whole game at once: pure computation
+        for (n, step) in steps.enumerated() {
+            if Task.isCancelled { return }
+            // Only the table's animation ends a shot: with the table closed, a new shot would never finish.
+            guard tableOpen else { return stopAutoplay() }
+            if case .fire(let id, _) = step.action { selectedTarget = id }   // highlight the target first
+            try? await Task.sleep(for: .milliseconds(600))
+            apply(step.action)
+            while isBusy {                               // wait for the shell to land
+                if Task.isCancelled { return }
+                guard tableOpen else { return stopAutoplay() }
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+            // Stepping through apply here must land exactly where core's one-shot replay did; this also
+            // catches the App layer touching game state.
+            assert(state == step.state, "autoplay step \(n) diverged from core replay")
+            try? await Task.sleep(for: stepPause)
+        }
+        print("autoplay done, digest \(String(state.digest(), radix: 16))")
+    }
+
+    /// The table was closed mid-game. TableView's onDisappear already ends a shot in flight; this also
+    /// covers a shot fired in the same moment, so the game is never left busy.
+    private func stopAutoplay() {
+        if let shot { finishShot(id: shot.id) }
+        print("autoplay stopped: the table was closed")
     }
 }

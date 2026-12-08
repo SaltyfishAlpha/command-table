@@ -36,6 +36,16 @@ struct ControlPanel: View {
             }
         }
         .padding()
+        .task {
+            guard ProcessInfo.processInfo.arguments.contains("-autoplay") else { return }
+            // The animation is what ends each shot, so without an open table autoplay would wait forever.
+            guard await openTable() else {
+                print("autoplay: the table did not open")
+                return
+            }
+            try? await Task.sleep(for: .seconds(2))     // let the table's make closure build the terrain
+            await model.runAutoplay()
+        }
     }
 
     /// No game input while a shell is in the air or once the game is over. Restart is always allowed,
@@ -49,13 +59,20 @@ struct ControlPanel: View {
         return nil
     }
 
-    /// Opening can fail or be cancelled; model.tableOpen only turns true on .opened.
+    /// Close Table / Open Table.
     private func toggleTable() async {
         if model.tableOpen {
             await dismissImmersiveSpace()
             model.tableOpen = false
             return
         }
+        await openTable()
+    }
+
+    /// Opens the table's immersive space; true once it is open. tableOpen only turns true on .opened.
+    @discardableResult
+    private func openTable() async -> Bool {
+        if model.tableOpen { return true }
         switch await openImmersiveSpace(id: "table") {
         case .opened:
             model.tableOpen = true
@@ -64,6 +81,7 @@ struct ControlPanel: View {
         @unknown default:
             model.tableOpen = false
         }
+        return model.tableOpen
     }
 
     private func fire(_ arc: Arc) {
