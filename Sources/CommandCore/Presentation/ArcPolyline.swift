@@ -1,3 +1,9 @@
+/// A shell's flight thinned to every `stride`-th trajectory state, plus its end point.
+/// 
+/// - `points.count == times.count >= 1`: every sample has a time.
+/// - `times[0] == 0`: time 0 is at the muzzle.
+/// - `times` is strictly increasing (when the end falls on a sample time it replaces that sample).
+/// - `points.last` is the end: `impact.point` when there is an impact, otherwise the trajectory's last state.
 public struct ArcPolyline: Sendable, Equatable {
     public let points: [SIMD3<Float>]
     public let times: [Float]
@@ -29,5 +35,44 @@ public struct ArcPolyline: Sendable, Equatable {
 
         self.points = points
         self.times = times
+    }
+
+    /// For tests: a polyline built by hand. Same shape rules as the trajectory init.
+    init(points: [SIMD3<Float>], times: [Float]) {
+        precondition(!points.isEmpty && points.count == times.count, "need as many times as points, at least one")
+        precondition(times[0] == 0, "time 0 must be the first sample")
+        precondition(zip(times, times.dropFirst()).allSatisfy { $0 < $1 }, "times must be strictly increasing")
+        self.points = points
+        self.times = times
+    }
+}
+
+extension ArcPolyline {
+    /// Total flight time in seconds: times.last.
+    public var duration: Float { times[times.count - 1] }
+
+    /// The largest k with times[k] <= t. Returns 0 when t is before times[0], count − 1 when t >= duration.
+    /// Binary search: called every frame, and the invariant reads clearer than a scan.
+    public func lastIndex(atOrBefore t: Float) -> Int {
+        precondition(t.isFinite, "t must be finite")
+        let n = times.count
+        if t >= times[n - 1] { return n - 1 }
+        if t < times[0] { return 0 }
+        var lo = 0, hi = n - 1          // invariant: times[lo] <= t < times[hi]
+        while hi - lo > 1 {
+            let mid = (lo + hi) / 2
+            if times[mid] <= t { lo = mid } else { hi = mid }
+        }
+        return lo
+    }
+
+    /// Position at time t, linearly interpolated between neighbouring samples; clamped to the
+    /// first and last points outside [times[0], duration]
+    public func position(at t: Float) -> SIMD3<Float> {
+        let k = lastIndex(atOrBefore: t)
+        if k == points.count - 1 { return points[k] }      // includes t >= duration
+        if t <= times[0] { return points[0] }              // includes t < 0
+        let f = (t - times[k]) / (times[k + 1] - times[k]) // > 0 denominator: times strictly increasing
+        return points[k] + (points[k + 1] - points[k]) * f
     }
 }

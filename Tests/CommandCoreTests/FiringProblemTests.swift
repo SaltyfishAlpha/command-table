@@ -6,8 +6,6 @@ struct FiringProblemTests {
 
     static let vacuum = BallisticModel(gravity: 9.81, drag: 0)
 
-    /// 真空中，斜率 s、速度 v 发射后，水平走过 x 时相对炮口的高度：y = s·x − g(1+s²)x² / (2v²)。
-    /// 上升段、下降段都用这一个式子。
     static func vacuumHeight(speed v: Double, slope s: Double, distance x: Double, g: Double = 9.81) -> Double {
         s * x - g * (1 + s * s) * x * x / (2 * v * v)
     }
@@ -35,10 +33,6 @@ struct FiringProblemTests {
     }
 
     // MARK: - heightAtDistance / verticalMiss / clears
-
-    /// brief 5.4 的解析低弧：v = 100、D = 400、同一高度，s = 0.2043968585 时刚好命中（verticalMiss ≈ 0）。
-    /// 误差来自样本之间的线性插值，约 g·dt²/8 ≈ 1.2e-4 m。
-    /// dy/ds 在这里约 368 m，所以 s ± 1e-4 的高度差约 ±0.037 m，clears 能分出两边。
     @Test func vacuumLowArcHitsAt400() {
         let problem = FiringProblem(muzzle: SIMD3(10, 5, -20), target: SIMD3(250, 5, 300), speed: 100,
                                     model: Self.vacuum, dt: 0.01)
@@ -49,8 +43,6 @@ struct FiringProblemTests {
         #expect(!problem.clears(slope: 0.2043968585 - 1e-4))
     }
 
-    /// 真空中 heightAtDistance 等于公式，D 在最高点之前（上升段）或之后（下降段）都一样。
-    /// s = 1 时最高点在 x = v²s / (g(1+s²)) ≈ 509.7 m；s = 60 是最陡的斜率，检查 maxSteps 够用。
     @Test(arguments: [(0.05, 300.0), (1.0, 200.0), (1.0, 800.0), (3.0, 150.0), (10.0, 400.0), (60.0, 400.0)])
     func vacuumHeightMatchesFormula(slope: Double, distance: Double) {
         let muzzle = SIMD3<Double>(5, 2, 5)
@@ -66,7 +58,6 @@ struct FiringProblemTests {
         #expect(problem.clears(slope: slope) == (y >= target.y))
     }
 
-    /// 目标比最高点 v²/2g ≈ 509.7 m 还高：没有一个斜率 clears，但高度本身照样算得出来。
     @Test func targetAboveMaxHeightNeverClears() {
         let problem = FiringProblem(muzzle: .zero, target: SIMD3(100, 600, 0), speed: 100,
                                     model: Self.vacuum, dt: 0.01)
@@ -77,8 +68,7 @@ struct FiringProblemTests {
             #expect(!problem.clears(slope: s), "slope \(s)")
         }
     }
-
-    /// 线性阻力下水平方向最多走 v_h0 / k。k = 1、v = 100、s = 0 时最多 100 m，D = 150 走不到 → nil。
+    
     @Test func unreachableDistanceGivesNil() {
         let model = BallisticModel(gravity: 9.81, drag: 1.0)
         let problem = FiringProblem(muzzle: .zero, target: SIMD3(150, 0, 0), speed: 100, model: model, dt: 0.01)
@@ -90,7 +80,6 @@ struct FiringProblemTests {
         #expect(near.heightAtDistance(slope: 0) != nil)
     }
 
-    /// 阻力越大，同一斜率在同一距离上的高度越低。
     @Test func moreDragMeansLowerHeightAtDistance() {
         var last = Double.infinity
         for k in [0.0, 0.01, 0.05, 0.2] {

@@ -10,13 +10,15 @@ struct CommandTableApp: App {
             ControlPanel()
                 .environment(model)
         }
+        // Size the window to its content. The default window is about 1.3 x 0.7 m with the controls in a
+        // small patch in the middle, and its empty lower half stood in front of the table's far edge.
+        .windowResizability(.contentSize)
 
-        // Window, not WindowGroup: there is only one table, and openWindow on an open one just brings it forward.
-        Window("Table", id: "table") {
+        // Mixed immersion: the room stays visible and the table stands in it.
+        ImmersiveSpace(id: "table") {
             TableView()
                 .environment(model)
         }
-        .windowStyle(.volumetric)
-        .defaultSize(width: 0.7, height: 0.4, depth: 0.7, in: .meters)
+        .immersionStyle(selection: .constant(.mixed), in: .mixed)
     }
 }

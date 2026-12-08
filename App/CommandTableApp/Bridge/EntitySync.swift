@@ -16,6 +16,21 @@ import CommandCore
     nonisolated static let destroyedScaleY: Float = 0.3
     nonisolated static let selectedScale: Float = 1.2
 
+    // Shell animation. Playback speed is not here: every sim/real conversion goes through ShotPlayback.
+    static let maxFrameStep = 0.1          // real seconds; a hitch never jumps the shell to the end
+    static let markerLifetime = 2.0        // real seconds a landing marker stays
+    static let shellRadius: Float = 3, dotRadius: Float = 1.2, markerRadius: Float = 8   // metres
+
+    let shell = ModelEntity(mesh: .generateSphere(radius: TableScene.shellRadius),
+                            materials: [UnlitMaterial(color: .black)])
+    let trail = Entity()                   // parent of the trail dots, under root
+    let dotMesh = MeshResource.generateSphere(radius: TableScene.dotRadius)
+    let dotMaterial = SimpleMaterial(color: .white, isMetallic: false)
+    /// The shot being animated: which one, real seconds since it left the muzzle, dots placed so far.
+    private var playing: (id: Int, realElapsed: Double, dotsShown: Int)?
+    private var markers: [(entity: Entity, age: Double)] = []
+    var updateSubscription: EventSubscription?
+
     /// How a target is drawn. Destroyed wins over selected.
     enum TargetLook {
         case normal, selected, destroyed
@@ -83,6 +98,88 @@ import CommandCore
             return e
         }
         shownLooks = Array(repeating: .normal, count: targets.count)
+
+        shell.name = "shell"
+        shell.isEnabled = false
+        root.addChild(shell)
+        trail.name = "trail"
+        root.addChild(trail)
+    }
+
+    // MARK: - Shell animation
+
+    /// Called every frame with the frame's real duration. The clock lives here, not in GameModel:
+    /// the model only knows a shot is playing, not how far along it is.
+    func tick(dt rawDt: Double, model: GameModel) {
+        let dt = Swift.min(rawDt, Self.maxFrameStep)
+
+        // 1. Landing markers age out.
+        for k in markers.indices { markers[k].age += dt }
+        for marker in markers where marker.age >= Self.markerLifetime { marker.entity.removeFromParent() }
+        markers.removeAll { $0.age >= Self.markerLifetime }
+
+        // 2. The shell.
+        guard let shot = model.shot else {
+            if playing != nil { clearShell() }          // e.g. Restart pressed mid-flight
+            return
+        }
+        if playing?.id != shot.id { begin(shot) }      // a new shot
+        guard var p = playing else { return }
+
+        p.realElapsed += dt
+        let polyline = shot.report.polyline
+        let t = Swift.min(ShotPlayback.simulatedTime(afterReal: p.realElapsed), polyline.duration)
+        shell.position = polyline.position(at: t)
+
+        // Add only the dots passed since last frame; never rebuild the trail.
+        let k = polyline.lastIndex(atOrBefore: t)
+        while p.dotsShown <= k {
+            let dot = ModelEntity(mesh: dotMesh, materials: [dotMaterial])
+            dot.position = polyline.points[p.dotsShown]
+            trail.addChild(dot)
+            p.dotsShown += 1
+        }
+        playing = p
+
+        if p.realElapsed >= shot.realDuration {
+            placeMarker(shot.report)
+            clearShell()
+            // The update closure then syncs the new shownState: targets turn grey only now.
+            model.finishShot(id: shot.id)
+        }
+    }
+
+    private func begin(_ shot: ShotPlayback) {
+        clearShell()
+        playing = (shot.id, 0, 0)
+        shell.position = shot.report.polyline.points[0]
+        shell.isEnabled = true
+    }
+
+    private func clearShell() {
+        shell.isEnabled = false
+        for dot in Array(trail.children) { dot.removeFromParent() }
+        playing = nil
+    }
+
+    private func placeMarker(_ report: ShotReport) {
+        let marker: ModelEntity
+        switch report.landing {
+        case .destroyed:
+            marker = ModelEntity(mesh: .generateCylinder(height: 1, radius: Self.markerRadius),
+                                 materials: [SimpleMaterial(color: .orange, isMetallic: false)])
+        case .blocked:
+            marker = ModelEntity(mesh: .generateCylinder(height: 1, radius: Self.markerRadius),
+                                 materials: [SimpleMaterial(color: .gray, isMetallic: false)])
+        case .missed:
+            // No impact: the shell left the map.
+            marker = ModelEntity(mesh: .generateSphere(radius: Self.markerRadius / 2),
+                                 materials: [SimpleMaterial(color: .white, isMetallic: false)])
+        }
+        marker.name = "marker"
+        marker.position = SIMD3<Float>(report.landingPoint)
+        root.addChild(marker)
+        markers.append((marker, 0))
     }
 
     /// Reads `state` only: moves the observer, shows/hides targets, and redraws fog when the observer moved.
